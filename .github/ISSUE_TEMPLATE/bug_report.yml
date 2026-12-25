@@ -1,0 +1,81 @@
+name: Bug report
+description: Report a reproducible bug or unexpected behavior
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search existing issues first.
+
+        **Security issues must not be reported here.** Follow the [Security Policy](https://github.com/BelicZo/twistunnel/blob/main/SECURITY.md) instead.
+
+        Remove passwords, tokens, private keys, certificates, and internal hostnames from logs and configuration snippets before posting.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact commands, configuration (redacted), and the smallest setup that reproduces the problem.
+      placeholder: |
+        1. Run `twistunnel ...`
+        2. Connect with `curl ...`
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include error messages or exit codes if applicable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      value: |
+        - twistunnel version (`twistunnel --version`):
+        - Operating system / architecture:
+        - Python version (if running from source or wheel):
+        - Installation method (uv, wheel, standalone binary):
+        - Command or mode involved (forward, proxy, relay-server, relay-client):
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: Redact sensitive values first. `-v` or `--log-level DEBUG` often helps. Attach files only if they are redacted.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find an existing report.
+          required: true
+        - label: I removed passwords, tokens, private keys, certificates, and internal hostnames from everything I am posting.
+          required: true
+        - label: This report does not describe a security vulnerability.
+          required: true

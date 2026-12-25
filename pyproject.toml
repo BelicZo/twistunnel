@@ -1,0 +1,94 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "twistunnel"
+version = "0.1.0"
+description = "Twisted-based local/remote port forwarding and SOCKS5/HTTP proxy toolkit"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "twistunnel contributors" }]
+keywords = ["twisted", "port-forwarding", "socks5", "http-proxy", "tunnel", "relay"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: Proxy Servers",
+    "Topic :: System :: Networking",
+]
+dependencies = [
+    "click>=8.1.7",
+    "tomli>=2.0; python_version < '3.11'",
+    "twisted[tls]>=24.3.0",
+]
+
+[project.scripts]
+twistunnel = "twistunnel.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/BelicZo/twistunnel"
+Repository = "https://github.com/BelicZo/twistunnel"
+Issues = "https://github.com/BelicZo/twistunnel/issues"
+Changelog = "https://github.com/BelicZo/twistunnel/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pyinstaller>=6.22.3",
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/twistunnel"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "src/twistunnel",
+    "tests",
+    "docs",
+    "examples",
+    "packaging",
+    ".github",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "pyproject.toml",
+    ".python-version",
+    "uv.lock",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+pythonpath = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests", "packaging"]
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "UP",
+    "B",
+    "SIM",
+    "ARG",
+    "PTH",
+    "RUF",
+]
+ignore = ["ARG002", "RUF001", "RUF002", "RUF003", "SIM105", "SIM108"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ARG001", "SIM117"]

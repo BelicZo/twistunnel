@@ -1,0 +1,32 @@
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.log
+.zhanlu/
+certs/
+
+# Local configuration, environment files and generated certificates/keys
+twistunnel.toml
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.csr
+*.srl
+*.p12
+*.pfx
+
+# Test, coverage and OS artifacts
+pytest-of-*/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db

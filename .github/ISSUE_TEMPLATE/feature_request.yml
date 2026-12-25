@@ -1,0 +1,54 @@
+name: Feature request
+description: Suggest an improvement or new capability for twistunnel
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. Please search existing issues first, and remember not to include real credentials or internal hostnames in examples.
+
+        Security vulnerabilities belong in a [private report](https://github.com/BelicZo/twistunnel/security/advisories/new), not this form.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What problem are you trying to solve? Describe your workflow and why the current behavior is insufficient.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, CLI option, configuration key, or API you would like to see. Example commands or config snippets are welcome.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches or workarounds you have tried or considered.
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Related issues, documentation, protocol details, or anything else that helps evaluate the request.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find an existing request.
+          required: true
+        - label: I removed passwords, tokens, private keys, certificates, and internal hostnames from everything I am posting.
+          required: true
+        - label: This request is not a security vulnerability report.
+          required: true
