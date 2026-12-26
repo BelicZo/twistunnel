@@ -16,7 +16,7 @@
 - **日志清晰、多等级**：`DEBUG/INFO/WARNING/ERROR/CRITICAL`，支持 `-v`/`-q`、日志文件、颜色控制，包含代理/中继认证成功与失败审计日志
 - **配置与环境变量**：密码/令牌等敏感参数可通过环境变量或 TOML 配置文件加载，支持加盐哈希存储，避免明文出现在命令行或配置文件中
 - **Python 3.10+**，使用 `uv` 管理虚拟环境，`ruff` 格式化与检查，支持打包为 wheel / sdist
-- **独立二进制程序**：基于 PyInstaller 打包为 Linux / Windows / macOS 单文件可执行程序，附带 GitHub Actions 三平台构建与冒烟测试工作流
+- **独立二进制程序**：基于 PyInstaller 打包为 Linux（x86_64 / arm64）、Windows、macOS 单文件可执行程序，附带 GitHub Actions 多平台构建与冒烟测试工作流
 
 如果有问题或建议，欢迎通过 [Issues](https://github.com/BelicZo/twistunnel/issues) 反馈；安全漏洞请按 [安全策略](SECURITY.md) 私下报告。
 
@@ -395,6 +395,7 @@ uv run python packaging/smoke_binary.py        # 对构建产物运行端到端�
 
 - `dist/bin/twistunnel-0.1.0-windows-x86_64.exe`
 - `dist/bin/twistunnel-0.1.0-linux-x86_64`
+- `dist/bin/twistunnel-0.1.0-linux-arm64`
 - `dist/bin/twistunnel-0.1.0-macos-arm64`
 
 构建脚本 `packaging/build_binary.py` 负责：
@@ -405,14 +406,20 @@ uv run python packaging/smoke_binary.py        # 对构建产物运行端到端�
 
 `packaging/smoke_binary.py` 会实际执行产物并验证：`--version`、本地转发、带认证的 SOCKS5 + HTTP 代理（含普通 HTTP keep-alive 复用与 CONNECT 域名目标）、TOML 配置文件加载（哈希多用户与日志）、环境变量提供密码/令牌、relay-server + relay-client 远程转发。可指定路径：`uv run python packaging/smoke_binary.py dist/bin/<binary>`。
 
-### CI 自动构建三平台二进制
+### CI 自动构建多平台二进制
 
 仓库自带 GitHub Actions 工作流 `.github/workflows/build-binaries.yml`：
 
 - 触发方式：`workflow_dispatch` 手动触发，或推送 `v*` 标签（如 `git tag v0.1.0 && git push origin v0.1.0`）
-- 构建矩阵：`ubuntu-22.04`（Linux）、`windows-latest`（Windows）、`macos-latest`（macOS）
-- 每个平台依次执行：安装 Python 3.10 → `uv sync --locked` → `pytest` → `ruff` 静态检查与格式检查 → `build_binary.py` → `smoke_binary.py` → 上传 artifact（`twistunnel-linux`、`twistunnel-windows`、`twistunnel-macos`）
-- 推送 `v*` 标签时，额外的 release job 汇总三平台二进制与 `.sha256` 并创建 GitHub Release
+- 构建矩阵：
+  - Linux x86_64：`ubuntu-22.04` 主机 + `quay.io/pypa/manylinux2014_x86_64:2026.12.26-1` 容器
+  - Linux arm64：`ubuntu-24.04-arm` 原生 ARM64 主机 + `quay.io/pypa/manylinux2014_aarch64:2026.12.26-1` 容器
+  - Windows x86_64：`windows-latest`
+  - macOS arm64：`macos-latest`
+- 每个平台先在主机上执行：安装 Python 3.10 → `uv sync --locked` → `pytest` → `ruff` 静态检查与格式检查
+- Linux 随后在固定版本的 manylinux2014 容器内（CentOS 7，glibc 2.17 基线）按 `uv.lock` 安装 Python 3.10 依赖，依次运行 `build_binary.py` 与 `smoke_binary.py`，确保产物和冒烟测试都运行在最低 glibc 基线上；Windows / macOS 则直接在主机上构建并冒烟测试
+- 各平台上传 artifact：`twistunnel-linux-x86_64`、`twistunnel-linux-arm64`、`twistunnel-windows-x86_64`、`twistunnel-macos-arm64`
+- 推送 `v*` 标签时，额外的 release job 汇总全部二进制与 `.sha256` 并创建 GitHub Release
 
 ```bash
 # 手动触发（需要 GitHub CLI）
@@ -425,7 +432,7 @@ git push origin v0.1.0
 
 ### 运行与校验说明
 
-- **Linux**：`chmod +x dist/bin/twistunnel-*-linux-*` 后直接运行。工作流使用 Ubuntu 22.04 构建，产物要求目标系统的 glibc 与 22.04 同代或更新；如需兼容更老的发行版，请在旧系统或旧容器内运行构建脚本。
+- **Linux**：`chmod +x dist/bin/twistunnel-*-linux-*` 后直接运行。提供 `x86_64` 与 `arm64`（`aarch64`）两种架构；工作流在 manylinux2014 容器内用 Python 3.10 构建，产物最低要求 **glibc 2.17**（适用于 CentOS/RHEL 7+、Debian 8+、Ubuntu 14.04+ 等 64 位 glibc 发行版），不再依赖 Ubuntu 22.04 的 glibc 2.35。Alpine 等 musl 发行版不在支持范围内。
 - **Windows**：直接运行 `.exe`。单文件程序首次启动会解压到临时目录，启动耗时略长属于正常现象；二进制未做代码签名，SmartScreen 可能提示，选择“仍要运行”即可。
 - **macOS**：二进制未做 Apple 开发者签名与公证，Gatekeeper 可能拦截，可执行 `xattr -dr com.apple.quarantine dist/bin/twistunnel-*-macos-*` 或右键选择“打开”；架构由构建 runner 决定（Apple Silicon 为 `arm64`，Intel 为 `x86_64`），如需两种架构可在工作流中增加对应 runner。
 - **校验和**：Linux/macOS 使用 `sha256sum -c twistunnel-*.sha256`；Windows 使用 `Get-FileHash .\twistunnel-*.exe -Algorithm SHA256` 与 `.sha256` 文件内容比对。

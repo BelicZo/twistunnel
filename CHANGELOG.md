@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Linux release binaries are now built inside pinned manylinux2014 containers with Python 3.10, lowering the glibc requirement from Ubuntu 22.04's 2.35 to the manylinux2014 baseline of 2.17 so older distributions do not fail with `version 'GLIBC_2.33' not found`.
+- Added a native Linux `arm64` (`aarch64`) binary to the binary build and release workflow alongside Linux `x86_64`.
+
 ## [0.1.0] - 2026-12-25
 
 Initial public release.

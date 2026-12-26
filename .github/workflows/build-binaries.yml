@@ -11,17 +11,25 @@ permissions:
 
 jobs:
   build:
-    name: Build (${{ matrix.platform }})
+    name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-22.04
+            label: linux-x86_64
             platform: linux
+            manylinux_image: quay.io/pypa/manylinux2014_x86_64:2026.12.26-1
+          - os: ubuntu-24.04-arm
+            label: linux-arm64
+            platform: linux
+            manylinux_image: quay.io/pypa/manylinux2014_aarch64:2026.12.26-1
           - os: windows-latest
+            label: windows-x86_64
             platform: windows
           - os: macos-latest
+            label: macos-arm64
             platform: macos
 
     steps:
@@ -47,16 +55,38 @@ jobs:
           uv run --locked ruff check src tests packaging
           uv run --locked ruff format --check src tests packaging
 
+      - name: Build and smoke test Linux binary (manylinux2014, glibc 2.17)
+        if: matrix.platform == 'linux'
+        env:
+          MANYLINUX_IMAGE: ${{ matrix.manylinux_image }}
+        run: |
+          docker run --rm \
+            --volume "$PWD:/workspace" \
+            --workdir /workspace \
+            --env UV_PROJECT_ENVIRONMENT=/tmp/twistunnel-venv \
+            --env UV_CACHE_DIR=/tmp/uv-cache \
+            --env UV_PYTHON_DOWNLOADS=never \
+            "$MANYLINUX_IMAGE" \
+            bash -euxo pipefail -c '
+              PYTHON=/opt/python/cp310-cp310/bin/python
+              "$PYTHON" -m pip install --disable-pip-version-check --no-cache-dir uv
+              uv sync --locked --python "$PYTHON"
+              /tmp/twistunnel-venv/bin/python packaging/build_binary.py
+              /tmp/twistunnel-venv/bin/python packaging/smoke_binary.py
+            '
+
       - name: Build standalone binary
+        if: matrix.platform != 'linux'
         run: uv run --locked python packaging/build_binary.py
 
       - name: Smoke test standalone binary
+        if: matrix.platform != 'linux'
         run: uv run --locked python packaging/smoke_binary.py
 
       - name: Upload binary artifacts
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: twistunnel-${{ matrix.platform }}
+          name: twistunnel-${{ matrix.label }}
           path: dist/bin/*
           if-no-files-found: error
 

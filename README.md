@@ -16,7 +16,7 @@ A Python Twisted-based network tunneling and proxy toolkit: local port forwardin
 - **Clear, leveled logging**: `DEBUG/INFO/WARNING/ERROR/CRITICAL`, `-v`/`-q`, log files, color control, and audit logs for successful and failed proxy/relay authentication
 - **Configuration files and environment variables**: sensitive values such as passwords and tokens can come from environment variables or a TOML file, and can be stored as salted hashes instead of plaintext on the command line or in config files
 - **Python 3.10+**, managed with `uv`, formatted and checked with `ruff`, and packaged as wheel / sdist
-- **Standalone binaries**: PyInstaller builds single-file executables for Linux / Windows / macOS, with GitHub Actions workflows for three-platform builds, smoke tests, and release publishing
+- **Standalone binaries**: PyInstaller builds single-file executables for Linux (x86_64 / arm64), Windows, and macOS, with GitHub Actions workflows for multi-platform builds, smoke tests, and release publishing
 
 Have a question or suggestion? Please open an [issue](https://github.com/BelicZo/twistunnel/issues). For security vulnerabilities, follow the [Security Policy](SECURITY.md) and report them privately.
 
@@ -395,6 +395,7 @@ Artifact naming: `twistunnel-<version>-<platform>-<arch>[.exe]`, accompanied by 
 
 - `dist/bin/twistunnel-0.1.0-windows-x86_64.exe`
 - `dist/bin/twistunnel-0.1.0-linux-x86_64`
+- `dist/bin/twistunnel-0.1.0-linux-arm64`
 - `dist/bin/twistunnel-0.1.0-macos-arm64`
 
 `packaging/build_binary.py`:
@@ -405,14 +406,20 @@ Artifact naming: `twistunnel-<version>-<platform>-<arch>[.exe]`, accompanied by 
 
 `packaging/smoke_binary.py` actually executes the artifact and verifies: `--version`, local forwarding, authenticated SOCKS5 + HTTP proxy (including plain HTTP keep-alive reuse and CONNECT to domain targets), TOML config loading (hashed multi-user credentials and logging), passwords/tokens from environment variables, and relay-server + relay-client remote forwarding. You can pass a path: `uv run python packaging/smoke_binary.py dist/bin/<binary>`.
 
-### Automated three-platform builds in CI
+### Automated multi-platform builds in CI
 
 The repository includes the GitHub Actions workflow `.github/workflows/build-binaries.yml`:
 
 - Triggers: `workflow_dispatch` manually, or pushing a `v*` tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`)
-- Matrix: `ubuntu-22.04` (Linux), `windows-latest` (Windows), `macos-latest` (macOS)
-- Each platform runs: install Python 3.10 → `uv sync --locked` → `pytest` → `ruff` lint/format checks → `build_binary.py` → `smoke_binary.py` → upload artifacts (`twistunnel-linux`, `twistunnel-windows`, `twistunnel-macos`)
-- Pushing a `v*` tag runs an additional release job that collects the three binaries and `.sha256` files into a GitHub Release
+- Matrix:
+  - Linux x86_64: `ubuntu-22.04` host + `quay.io/pypa/manylinux2014_x86_64:2026.12.26-1` container
+  - Linux arm64: native `ubuntu-24.04-arm` host + `quay.io/pypa/manylinux2014_aarch64:2026.12.26-1` container
+  - Windows x86_64: `windows-latest`
+  - macOS arm64: `macos-latest`
+- Every platform first runs on the host: install Python 3.10 → `uv sync --locked` → `pytest` → `ruff` lint/format checks
+- Linux then builds inside the pinned manylinux2014 container (CentOS 7, glibc 2.17 baseline), installing Python 3.10 dependencies from `uv.lock` and running both `build_binary.py` and `smoke_binary.py` there so the artifact and its smoke test both execute on the minimum glibc baseline; Windows / macOS build and smoke test directly on the host
+- Each platform uploads an artifact: `twistunnel-linux-x86_64`, `twistunnel-linux-arm64`, `twistunnel-windows-x86_64`, `twistunnel-macos-arm64`
+- Pushing a `v*` tag runs an additional release job that collects all binaries and `.sha256` files into a GitHub Release
 
 ```bash
 # Manual trigger (requires GitHub CLI)
@@ -425,7 +432,7 @@ git push origin v0.1.0
 
 ### Running and verifying
 
-- **Linux**: `chmod +x dist/bin/twistunnel-*-linux-*` and run. The workflow builds on Ubuntu 22.04, so the artifact requires glibc from 22.04 or newer. For older distributions, build inside an older system or container.
+- **Linux**: `chmod +x dist/bin/twistunnel-*-linux-*` and run. `x86_64` and `arm64` (`aarch64`) builds are provided; the workflow builds them with Python 3.10 inside manylinux2014 containers, so they require **glibc 2.17 or newer** (64-bit glibc distributions such as CentOS/RHEL 7+, Debian 8+, Ubuntu 14.04+) and no longer depend on Ubuntu 22.04's glibc 2.35. musl distributions such as Alpine are not supported.
 - **Windows**: run the `.exe` directly. The one-file executable extracts to a temporary directory on first launch, so a slightly slower startup is normal. Binaries are not code-signed and SmartScreen may warn; choose "Run anyway" if you trust the source.
 - **macOS**: binaries are not signed or notarized by an Apple Developer, so Gatekeeper may block them. Run `xattr -dr com.apple.quarantine dist/bin/twistunnel-*-macos-*` or right-click → Open. Architecture depends on the build runner (Apple Silicon runners produce `arm64`, Intel runners `x86_64`); add the appropriate runners to the workflow if you need both.
 - **Checksums**: on Linux/macOS use `sha256sum -c twistunnel-*.sha256`; on Windows compare `Get-FileHash .\twistunnel-*.exe -Algorithm SHA256` with the `.sha256` file.
