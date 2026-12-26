@@ -65,12 +65,13 @@ jobs:
             --workdir /workspace \
             --env UV_PROJECT_ENVIRONMENT=/tmp/twistunnel-venv \
             --env UV_CACHE_DIR=/tmp/uv-cache \
-            --env UV_PYTHON_DOWNLOADS=never \
             "$MANYLINUX_IMAGE" \
             bash -euxo pipefail -c '
               PYTHON=/opt/python/cp310-cp310/bin/python
               "$PYTHON" -m pip install --disable-pip-version-check --no-cache-dir uv
-              uv sync --locked --python "$PYTHON"
+              # The manylinux CPython is static, but PyInstaller needs a shared libpython.
+              # Use the uv-managed portable CPython 3.10 (also built for glibc 2.17+).
+              uv sync --locked --managed-python --python 3.10
               /tmp/twistunnel-venv/bin/python packaging/build_binary.py
               /tmp/twistunnel-venv/bin/python packaging/smoke_binary.py
             '
