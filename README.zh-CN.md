@@ -417,7 +417,7 @@ uv run python packaging/smoke_binary.py        # 对构建产物运行端到端�
   - Windows x86_64：`windows-latest`
   - macOS arm64：`macos-latest`
 - 每个平台先在主机上执行：安装 Python 3.10 → `uv sync --locked` → `pytest` → `ruff` 静态检查与格式检查
-- Linux 随后在固定版本的 manylinux2014 容器内（CentOS 7，glibc 2.17 基线）按 `uv.lock` 安装 Python 3.10 依赖，依次运行 `build_binary.py` 与 `smoke_binary.py`，确保产物和冒烟测试都运行在最低 glibc 基线上；Windows / macOS 则直接在主机上构建并冒烟测试
+- Linux 随后在固定版本的 manylinux2014 容器内（CentOS 7，glibc 2.17 基线）使用 uv 管理的可移植 CPython 3.10（自带共享 `libpython`，镜像内置的静态 CPython 无法用于 PyInstaller）并按 `uv.lock` 安装依赖，依次运行 `build_binary.py` 与 `smoke_binary.py`，确保产物和冒烟测试都运行在最低 glibc 基线上；Windows / macOS 则直接在主机上构建并冒烟测试
 - 各平台上传 artifact：`twistunnel-linux-x86_64`、`twistunnel-linux-arm64`、`twistunnel-windows-x86_64`、`twistunnel-macos-arm64`
 - 推送 `v*` 标签时，额外的 release job 汇总全部二进制与 `.sha256` 并创建 GitHub Release
 

@@ -417,7 +417,7 @@ The repository includes the GitHub Actions workflow `.github/workflows/build-bin
   - Windows x86_64: `windows-latest`
   - macOS arm64: `macos-latest`
 - Every platform first runs on the host: install Python 3.10 → `uv sync --locked` → `pytest` → `ruff` lint/format checks
-- Linux then builds inside the pinned manylinux2014 container (CentOS 7, glibc 2.17 baseline), installing Python 3.10 dependencies from `uv.lock` and running both `build_binary.py` and `smoke_binary.py` there so the artifact and its smoke test both execute on the minimum glibc baseline; Windows / macOS build and smoke test directly on the host
+- Linux then builds inside the pinned manylinux2014 container (CentOS 7, glibc 2.17 baseline) using uv's managed portable CPython 3.10 (which ships a shared `libpython`; the image's built-in static CPython cannot be used by PyInstaller), installing dependencies from `uv.lock` and running both `build_binary.py` and `smoke_binary.py` there so the artifact and its smoke test both execute on the minimum glibc baseline; Windows / macOS build and smoke test directly on the host
 - Each platform uploads an artifact: `twistunnel-linux-x86_64`, `twistunnel-linux-arm64`, `twistunnel-windows-x86_64`, `twistunnel-macos-arm64`
 - Pushing a `v*` tag runs an additional release job that collects all binaries and `.sha256` files into a GitHub Release
 
